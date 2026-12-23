@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Radiotherapy Challenge — Ultimate Edition</title>
+  <style>
+    :root {
+      --bg: #edf1f6;
+      --surface: #ffffff;
+      --surface-2: #f6f8fb;
+      --ink: #1b2638;
+      --muted: #607089;
+      --primary: #294668;
+      --primary-2: #3a5f8a;
+      --accent: #a66a32;
+      --accent-glow: rgba(166, 106, 50, 0.35);
+      --ok: #257a56;
+      --bad: #b83737;
+      --border: #d5dfea;
+      --shadow: 0 12px 32px rgba(27, 38, 56, 0.10);
+      --exam-font: "Times New Roman", Georgia, "Liberation Serif", serif;
+      --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--ui-font);
+      background:
+        radial-gradient(circle at 85% 10%, rgba(166,106,50,0.09), transparent 35%),
+        radial-gradient(circle at 15% 85%, rgba(41,70,104,0.11), transparent 40%),
+        var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .app {
+      max-width: 740px;
+      margin: 0 auto;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 12px;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Minimal Icon-Only Top Bar */
+    .icon-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 16px rgba(27, 38, 56, 0.06);
+      flex-shrink: 0;
+    }
+    .icon-group { display: flex; align-items: center; gap: 7px; }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .icon-btn:active { transform: scale(0.86); }
+    .icon-btn.pop { animation: iconPop 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes iconPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.2) rotate(-8deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .icon-btn.muted {
+      background: #fdecec;
+      border-color: #e6a4a4;
+      color: var(--bad);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--bad);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(184, 55, 55, 0.35);
+    }
+    .badge-dot.zero { background: #94a3b8; box-shadow: none; }
+
+    .bar-mid {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .bomb-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .bomb-mini.hidden { display: none; }
+    .bomb-mini.danger {
+      background: #fdecec;
+      border-color: #e6a4a4;
+      color: var(--bad);
+      animation: bombShake 0.28s infinite;
+    }
+    @keyframes bombShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-2px, 1px) rotate(-6deg); }
+      50% { transform: translate(2px, -1px) rotate(6deg); }
+      75% { transform: translate(-1px, -1px) rotate(-4deg); }
+    }
+
+    .streak-pill {
+      background: #fdf3e7;
+      border: 1px solid #e6c69f;
+      color: #7c4f27;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: none;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      animation: screenIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen.active { display: flex; }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Hero Challenge Home */
+    .hero-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 8px 0 4px;
+    }
+    .muscle-badge {
+      width: 78px;
+      height: 78px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #294668, #a66a32);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.3rem;
+      box-shadow: 0 10px 26px rgba(41, 70, 104, 0.28);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      animation: floatGentle 2.8s ease-in-out infinite;
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .muscle-badge.boost {
+      transform: scale(1.16) !important;
+      box-shadow: 0 14px 32px rgba(166, 106, 50, 0.45);
+    }
+    .hero-box h1 { margin: 0; font-size: 1.28rem; color: var(--primary); }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .seg-btn {
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .quick-btn {
+      padding: 7px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 800;
+      font-size: 0.78rem;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .quick-btn:active { transform: scale(0.95); }
+
+    .lec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .lec-chip {
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--muted);
+      transition: all 0.16s ease;
+    }
+    .lec-chip.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(41, 70, 104, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #294668, #a66a32);
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(41, 70, 104, 0.28);
+      margin-top: auto;
+      transition: transform 0.15s ease;
+    }
+    .start-btn:active { transform: scale(0.97); }
+
+    /* Clean Full-Height Card Stage with Top-Edge Fuse */
+    .card-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+    }
+
+    .card-shell {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .card-shell.combo-glow {
+      border-color: #d4a14f;
+      box-shadow: 0 0 0 3px rgba(212, 161, 79, 0.25), var(--shadow);
+    }
+    .card-shell.expanded {
+      border-color: var(--primary-2);
+      box-shadow: 0 18px 44px rgba(27, 38, 56, 0.16);
+    }
+
+    /* Top-edge embedded fuse line — takes zero vertical space from card! */
+    .fuse-edge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 5px;
+      background: rgba(213, 223, 234, 0.6);
+      z-index: 5;
+    }
+    .fuse-edge-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #a66a32, #294668);
+      position: relative;
+      transition: width 0.25s linear;
+    }
+    .fuse-edge-fill.danger {
+      background: linear-gradient(90deg, #b83737, #f97316);
+    }
+    .fuse-spark {
+      position: absolute;
+      left: -5px;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8c4 0%, #f97316 55%, #b83737 100%);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.9);
+      animation: sparkPulse 0.3s infinite alternate;
+    }
+    @keyframes sparkPulse {
+      from { transform: translateY(-50%) scale(0.8); }
+      to { transform: translateY(-50%) scale(1.25); }
+    }
+
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      padding: 20px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      animation: cardFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes cardFlipIn {
+      from { opacity: 0; transform: scale(0.96) rotateY(-12deg); }
+      to { opacity: 1; transform: scale(1) rotateY(0); }
+    }
+
+    .exam-q {
+      font-family: var(--exam-font);
+      direction: ltr;
+      text-align: left;
+      font-size: clamp(1.16rem, 3.6vw, 1.45rem);
+      line-height: 1.68;
+      color: #16202c;
+      margin: auto 0;
+      white-space: pre-line;
+    }
+
+    .answer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .model-box {
+      background: #f5f8fc;
+      border: 1px solid #d4dfec;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-family: var(--exam-font);
+      direction: ltr;
+      text-align: left;
+      font-size: 1.06rem;
+      line-height: 1.6;
+      color: #132030;
+      white-space: pre-line;
+    }
+    .model-label {
+      font-family: var(--ui-font);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .ar-box {
+      background: #fcfaf6;
+      border: 1px solid #e7d6c0;
+      border-radius: 14px;
+      padding: 11px 13px;
+      direction: rtl;
+      text-align: right;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #3d2c1b;
+    }
+    .ar-box strong { color: #7c4f27; display: block; font-size: 0.78rem; margin-bottom: 2px; }
+
+    .kw-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      direction: ltr;
+    }
+    .kw-pill {
+      background: #eef4fb;
+      border: 1px solid #c9d9eb;
+      color: var(--primary);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .tap-hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ctrl-btn {
+      padding: 13px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--ink);
+      transition: transform 0.14s ease;
+    }
+    .ctrl-btn:active { transform: scale(0.94); }
+    .ctrl-btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .ctrl-btn.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+    /* Combo floating badge */
+    #combo-toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.7);
+      background: linear-gradient(135deg, #294668, #a66a32);
+      color: #fff;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(41, 70, 104, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #combo-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Mistakes Manager */
+    .mistake-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .m-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+    .m-content { flex: 1; min-width: 0; }
+    .m-q { font-family: var(--exam-font); direction: ltr; text-align: left; font-weight: 700; font-size: 0.96rem; margin-bottom: 5px; }
+    .m-a { font-family: var(--exam-font); direction: ltr; text-align: left; font-size: 0.9rem; color: #334155; white-space: pre-line; }
+    .m-del {
+      border: 1px solid #e6b4b4;
+      background: #fdecec;
+      color: var(--bad);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 0.95rem;
+    }
+
+    /* Summary screen */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-card strong { display: block; font-size: 1.35rem; color: var(--primary); }
+    .stat-card span { font-size: 0.78rem; color: var(--muted); }
+
+    #confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 10px;
+      height: 15px;
+      border-radius: 2px;
+      animation: fallConfetti var(--dur, 1.3s) ease-out forwards;
+    }
+    @keyframes fallConfetti {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(var(--dx, 0px), 95vh, 0) rotate(var(--rot, 540deg)); opacity: 0; }
+    }
+
+    /* Clean PDF print view: Q & Model Answer ONLY */
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff; overflow: visible; }
+      .app, #confetti-layer, #combo-toast { display: none !important; }
+      #print-area { display: block; padding: 10px; direction: ltr; font-family: "Times New Roman", Georgia, serif; }
+      .p-item { border-bottom: 1px solid #cbd5e1; padding: 10px 0; break-inside: avoid; }
+      .p-q { font-weight: 700; font-size: 12pt; margin-bottom: 4px; }
+      .p-a { font-size: 11pt; white-space: pre-line; color: #111; }
+    }
+  </style>
+</head>
+<body>
+  <div id="confetti-layer"></div>
+  <div id="combo-toast"></div>
+  <div id="print-area"></div>
+
+  <div class="app">
+    <!-- Ultra-clean Icon-only Bar -->
+    <header class="icon-bar">
+      <div class="icon-group">
+        <button class="icon-btn" id="home-btn" title="الرئيسية" onclick="handleHome(this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="mistakes-btn" title="ملف الأخطاء" onclick="openMistakes(this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+          <span class="badge-dot zero" id="mistakes-count">0</span>
+        </button>
+      </div>
+
+      <div class="bar-mid">
+        <span id="counter-txt">تحدى نفسك</span>
+        <span class="bomb-mini hidden" id="bomb-mini">💣 <span id="timer-num">02:00</span></span>
+        <span class="streak-pill" id="streak-pill">🔥 0</span>
+      </div>
+
+      <div class="icon-group">
+        <button class="icon-btn" id="sound-btn" title="الصوت" onclick="toggleSound(this)">
+          <svg id="sound-on-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M19 5a9 9 0 0 1 0 14"></path>
+          </svg>
+          <svg id="sound-off-svg" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Home / Challenge Setup -->
+    <section id="screen-home" class="screen active">
+      <div class="panel">
+        <div class="hero-box">
+          <div class="muscle-badge" id="muscle-badge">💪</div>
+          <h1>تحدى نفسك</h1>
+        </div>
+
+        <div class="section-label">
+          <span>1. اختر الوقت لكل سؤال</span>
+        </div>
+        <div class="seg-row">
+          <button class="seg-btn" data-sec="60" onclick="pickTimer(this, 60)">1:00</button>
+          <button class="seg-btn active" data-sec="120" onclick="pickTimer(this, 120)">2:00</button>
+          <button class="seg-btn" data-sec="180" onclick="pickTimer(this, 180)">3:00</button>
+          <button class="seg-btn" data-sec="0" onclick="pickTimer(this, 0)">∞</button>
+        </div>
+
+        <div class="section-label">
+          <span>2. حدّد المحاضرات</span>
+          <span id="sel-count-label">8 محددة</span>
+        </div>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="quickSelect([1,2,3,4])">1 - 4</button>
+          <button class="quick-btn" onclick="quickSelect([5,6,7,8])">5 - 8</button>
+          <button class="quick-btn" onclick="quickSelect([1,2,3,4,5,6,7,8])">ALL</button>
+        </div>
+        <div class="lec-grid" id="lec-grid"></div>
+
+        <button class="start-btn" onclick="startChallenge()">ابدأ التحدي العشوائي</button>
+      </div>
+    </section>
+
+    <!-- Quiz Screen (Clean, zero lecture leak, top-edge fuse) -->
+    <section id="screen-quiz" class="screen" style="gap:8px;">
+      <div class="card-stage">
+        <div class="card-shell" id="card-shell" onclick="revealCard()">
+          <div class="fuse-edge" id="fuse-edge">
+            <div class="fuse-edge-fill" id="fuse-fill">
+              <span class="fuse-spark"></span>
+            </div>
+          </div>
+
+          <div class="card-body" id="card-body"></div>
+        </div>
+      </div>
+
+      <div class="controls" id="quiz-controls">
+        <button class="ctrl-btn" onclick="revealCard()">إظهار الحل</button>
+        <button class="ctrl-btn ok" onclick="markAnswer(true)">صح ✓</button>
+        <button class="ctrl-btn bad" onclick="markAnswer(false)">خطأ ✕</button>
+      </div>
+    </section>
+
+    <!-- Mistakes Screen (Individual Delete + Selective PDF) -->
+    <section id="screen-mistakes" class="screen">
+      <div class="panel">
+        <div class="section-label">
+          <span style="font-size:1rem; color:var(--primary);">ملف الأخطاء</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="quick-btn" style="background:var(--primary); color:#fff; border-color:var(--primary);" onclick="practiceMistakes()">اختبرني بها</button>
+            <button class="quick-btn" onclick="exportSelectedPDF()">تصدير المحدد PDF</button>
+          </div>
+        </div>
+        <div id="mistakes-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- End Summary Screen -->
+    <section id="screen-summary" class="screen">
+      <div class="panel">
+        <div class="hero-box">
+          <div class="muscle-badge">🏆</div>
+          <h1>انتهى التحدي!</h1>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><strong id="st-ok">0</strong><span>إجابات صحيحة</span></div>
+          <div class="stat-card"><strong id="st-bad">0</strong><span>أخطاء مسجلة</span></div>
+          <div class="stat-card"><strong id="st-avg">0s</strong><span>متوسط الوقت/سؤال</span></div>
+          <div class="stat-card"><strong id="st-best">0</strong><span>أعلى سلسلة</span></div>
+        </div>
+        <button class="start-btn" onclick="navTo('home')">تحدٍ جديد</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const LECTURES = [{"id": 1, "name": "Introduction to Radiation Therapy"}, {"id": 2, "name": "Radiation Biology"}, {"id": 3, "name": "Exposure and Absorbed Dose"}, {"id": 4, "name": "Radiation Interactions with Human Cells"}, {"id": 5, "name": "Free Radicals and Cancer"}, {"id": 6, "name": "Principles of Radiation Therapy"}, {"id": 7, "name": "Radiation Sources & Treatment Machines"}, {"id": 8, "name": "Simulation & Treatment Planning"}];
+    const QUESTIONS = [{"lec": 1, "id": "Q404", "ref": "PDF pp. 21-22 (p.1)", "q": "Q404. Identify three pieces of information acquired or documented at CT simulation that support reproducible treatment.", "a": "1. Patient position and orientation.\n2. Immobilization device and indexing.\n3. CT scan extent and anatomical data used for treatment planning.", "ar": "حدّد ثلاث معلومات تُكتسب أو تُوثّق أثناء المحاكاة المقطعية (CT simulation) وتدعم تكرار العلاج بنفس الدقة.", "intent": "يريد الدكتور 3 نقاط أساسية تضمن ثبات وضعية المريض وتكرارها يومياً في كل جلسة علاج (الوضعية، أدوات التثبيت، وحدود المسح والبيانات التشريحية).", "kw": ["Patient position & orientation", "Immobilization & indexing", "CT scan extent & anatomical data"]}, {"lec": 1, "id": "Q422", "ref": "PDF pp. 36-38 (p.1)", "q": "Q422. Explain the difference between detecting a deviation and preventing its recurrence within a radiotherapy quality-management process.", "a": "Detection identifies a deviation through a check or measurement. Preventing recurrence requires investigation of its causes, corrective action and verification that the action is effective.", "ar": "اشرح الفرق بين اكتشاف الانحراف (الخطأ) ومنع تكراره ضمن عملية إدارة الجودة في العلاج الإشعاعي.", "intent": "التمييز بين «الرصد» بالفحص والقياس فقط، وبين «منع التكرار» الذي يتطلب تحقيقاً بالسبب، إجراءً تصحيحياً، ثم التحقق من فعاليته.", "kw": ["Check/measurement (Detection)", "Investigate root causes", "Corrective action & verification"]}, {"lec": 1, "id": "Q430", "ref": "PDF pp. 17-19 (p.1)", "q": "Q430. Compare the location of the radiation source and the determinant of dose localization in EBRT, brachytherapy and systemic radionuclide therapy.", "a": "EBRT: An external source delivers directed and shaped beams.\nBrachytherapy: The source is within or near the target, with rapid dose fall-off.\nSystemic radionuclide therapy: The administered radionuclide localizes according to biological uptake and distribution.", "ar": "قارن بين موقع المصدر الإشعاعي والعامل المحدد لتمركز الجرعة في العلاج الخارجي (EBRT) والموضعي/الداخلي (Brachytherapy) والعلاج بالنظائر المشعة الجهازية.", "intent": "مقارنة سريعة توضح أين يوضع المصدر الإشعاعي وكيف تتركز الجرعة في الطرق الثلاث (حزم موجهة، انخفاض سريع قرب الهدف، امتصاص وتوزيع بيولوجي).", "kw": ["External shaped beams", "Near/within target + rapid fall-off", "Biological uptake & distribution"]}, {"lec": 1, "id": "Q442", "ref": "PDF pp. 36-37 (p.1)", "q": "Q442. Distinguish acceptance testing, commissioning, routine QA and patient-specific QA in one sentence each.", "a": "Acceptance: verifies equipment specifications.\nCommissioning: characterizes the system for clinical use.\nRoutine QA: checks that performance remains within tolerance.\nPatient-specific QA: verifies delivery of the individual treatment plan.", "ar": "ميّز بين فحص القبول، والتهيئة/التشغيل السريري (Commissioning)، وضمان الجودة الروتيني، وضمان الجودة الخاص بالمريض بجملة واحدة لكل منها.", "intent": "تعريف وظيفة كل مرحلة بجملة واحدة دقيقة ومختصرة دون خلط بينها.", "kw": ["Equipment specifications", "Clinical characterization", "Within tolerance", "Individual plan delivery"]}, {"lec": 1, "id": "Q447", "ref": "PDF pp. 4-7 (p.1)", "q": "Q447. Distinguish electromagnetic radiation from particulate radiation and give one radiotherapy example of each.", "a": "Electromagnetic radiation consists of photons, such as therapeutic X-rays or gamma rays.\nParticulate radiation consists of particles, such as therapeutic electrons or protons.", "ar": "ميّز بين الإشعاع الكهرومغناطيسي والإشعاع الجسيمي مع إعطاء مثال واحد من العلاج الإشعاعي لكل منهما.", "intent": "ذكر طبيعة كل نوع (فوتونات مقابل جسيمات) مع مثال علاجي واحد صحيح لكل نوع.", "kw": ["Photons (X-rays / gamma)", "Particles (electrons / protons)"]}, {"lec": 1, "id": "Q450", "ref": "PDF pp. 30-34 (p.1)", "q": "Q450. Explain why geometric accuracy and beam-shaping accuracy are complementary requirements rather than interchangeable ones.", "a": "Geometric accuracy ensures correct patient and target positioning. Beam-shaping accuracy ensures that the field and fluence match the plan. An error in either can cause an incorrect spatial dose distribution.", "ar": "اشرح لماذا تُعد الدقة الهندسية ودقة تشكيل الحزمة متطلبين متكاملين وليس بديلين عن بعضهما.", "intent": "توضيح أن إحداهما تخص موقع المريض/الهدف والأخرى تخص مطابقة شكل الحزمة وتدفقها للخطة، وأي خلل في إحداهما يفسد توزيع الجرعة المكاني.", "kw": ["Patient/target positioning", "Field & fluence match plan", "Spatial dose distribution"]}, {"lec": 1, "id": "Q457", "ref": "PDF pp. 23-26 (p.1)", "q": "Q457. A visible lesion abuts an organ at risk. Identify the different purposes of a disease-extent contour, a geometric planning margin and an OAR contour.", "a": "GTV defines visible disease; CTV includes the clinical extent and possible microscopic spread. The PTV accounts for geometric uncertainties. The OAR contour identifies normal tissue for dose evaluation and protection.", "ar": "آفة مرئية تلامس عضواً حرجاً (OAR). حدّد الغرض المختلف لكل من: تحديد مدى المرض، هامش التخطيط الهندسي، وتحديد العضو الحرج.", "intent": "التمييز الدقيق بين أدوار GTV وCTV (مدى المرض) وPTV (عدم اليقين الهندسي) وOAR (حماية وتقييم الأنسجة السليمة).", "kw": ["GTV/CTV (visible & microscopic)", "PTV (geometric uncertainties)", "OAR (normal tissue protection)"]}, {"lec": 1, "id": "Q463", "ref": "PDF pp. 30-33 (p.1)", "q": "Q463. Differentiate beam modulation from image guidance using one example of each.", "a": "Beam modulation changes beam fluence to shape the dose, as in IMRT or VMAT. IGRT verifies patient position and anatomy using imaging, for example CBCT.", "ar": "فرّق بين تعديل/تشكيل شدة الحزمة (Beam modulation) والتوجيه الصوري (Image guidance) مع مثال واحد لكل منهما.", "intent": "توضيح أن التعديل يغيّر تدفق الحزمة لتشكيل الجرعة، بينما التوجيه الصوري يتحقق من وضعية المريض وتشريحه بالتصوير.", "kw": ["Beam fluence (IMRT/VMAT)", "Position & anatomy verification (CBCT)"]}, {"lec": 2, "id": "Q407", "ref": "PDF pp. 19-21 (p.2)", "q": "Q407. Interpret the linear and quadratic components of the LQ model without treating them as literal counts of DNA breaks.", "a": "SF = exp[-(αD + βD²)]. The linear term αD is proportional to dose; the quadratic term βD² increases with the square of dose. Both are model components of cell killing, not direct counts of DNA breaks.", "ar": "فسّر المركّبين الخطّي والتربيعي في نموذج (LQ) دون اعتبارهما عدّاً حرفياً لانكسارات الـ DNA.", "intent": "كتابة المعادلة وتوضيح علاقة كل حد بالجرعة (D مقابل D²) والتأكيد أنهما مكونات رياضية لقتل الخلايا وليسا عدّاً مباشراً للكسور.", "kw": ["SF = exp[-(αD + βD²)]", "αD proportional to D", "βD² proportional to D²", "Not direct DNA break counts"]}, {"lec": 2, "id": "Q413", "ref": "PDF pp. 17-18 (p.2)", "q": "Q413. Why is a control plating efficiency needed in a clonogenic survival experiment?", "a": "Not every unirradiated cell forms a colony. Control plating efficiency corrects for this baseline loss. SF = colonies after irradiation / (cells plated × control plating efficiency).", "ar": "لماذا نحتاج إلى كفاءة الزرع للمجموعة الضابطة (Control plating efficiency) في تجربة البقاء المستعمري؟", "intent": "شرح أنها تصحّح الفقدان الطبيعي (لأنه ليس كل خلية غير مشعّعة تكوّن مستعمرة) وكتابة قانون حساب SF.", "kw": ["Baseline loss correction", "Not every unirradiated cell forms colony", "SF formula with PE"]}, {"lec": 2, "id": "Q418", "ref": "PDF pp. 9-10 (p.2)", "q": "Q418. Describe isolated base damage, a single-strand break and a double-strand break.", "a": "Base damage: chemical alteration of a DNA base.\nSingle-strand break (SSB): break in one DNA strand.\nDouble-strand break (DSB): breaks in both DNA strands.", "ar": "صِف ضرر القاعدة المعزول، وكسر الشريط المفرد (SSB)، وكسر الشريط المزدوج (DSB).", "intent": "تعريف مباشر ومختصر لكل نوع من أضرار الـ DNA الثلاثة.", "kw": ["Chemical alteration of base", "SSB: one strand", "DSB: both strands"]}, {"lec": 2, "id": "Q419", "ref": "PDF pp. 7-8 (p.2)", "q": "Q419. Contrast radical generation with chemical fixation of injury and explain why they are not the same process.", "a": "Water radiolysis produces reactive species such as hydroxyl radicals (OH). Oxygen fixation occurs when oxygen reacts with radiation-induced DNA radicals and converts some damage into less reversible lesions.", "ar": "قارن بين توليد الجذور الحرة والتثبيت الكيميائي للضرر واشرح لماذا ليستا نفس العملية.", "intent": "الأولى تولّد أنواعاً تفاعلية من تحلل الماء (مثل OH)، والثانية تفاعل الأكسجين مع جذور الـ DNA لتحويل الضرر إلى آفات أقل قابلية للإصلاح.", "kw": ["Water radiolysis (OH radicals)", "Oxygen fixation", "Less reversible lesions"]}, {"lec": 2, "id": "Q423", "ref": "PDF pp. 11-12 (p.2)", "q": "Q423. Explain why HR availability is influenced by the cell cycle.", "a": "Homologous recombination (HR) requires an intact homologous DNA template. It is most available during S and G2 phases, when sister chromatids are available for repair.", "ar": "اشرح لماذا يتأثر توفر آلية إعادة التركيب المتماثل (HR) بدورة الخلية.", "intent": "لأنها تحتاج قالباً متماثلاً سليماً من الـ DNA، لذا تكون أكثر توفراً في طوري S وG2 عند وجود الكروماتيدات الشقيقة.", "kw": ["Intact homologous template", "S and G2 phases", "Sister chromatids"]}, {"lec": 2, "id": "Q438", "ref": "PDF pp. 22-25 (p.2)", "q": "Q438. Under the idealized LQ model, explain why increasing the number of equal fractions at fixed total dose can change cell survival even when proliferation is ignored.", "a": "With complete repair between fractions, -ln(SF) = αD + βD²/n. At a fixed total dose D, increasing the number of fractions n reduces the quadratic term while the linear term remains constant. Survival therefore increases for positive β.", "ar": "وفق نموذج LQ المثالي، اشرح لماذا زيادة عدد الجلسات المتساوية عند جرعة كلية ثابتة يغيّر بقاء الخلايا حتى مع تجاهل التكاثر.", "intent": "توضيح أثر زيادة n في تقليل الحد التربيعي (βD²/n) مع بقاء الحد الخطي ثابتاً، مما يرفع نسبة البقاء.", "kw": ["-ln(SF) = αD + βD²/n", "Increasing n reduces quadratic term", "Linear term constant -> survival increases"]}, {"lec": 2, "id": "Q452", "ref": "PDF pp. 24-30 (p.2)", "q": "Q452. List three assumptions or limitations that must accompany a simple comparison based on BED or EQD2.", "a": "1. The α/β ratio must correspond to the tissue and endpoint.\n2. The standard equation assumes complete repair between fractions.\n3. It does not explicitly account for repopulation or overall treatment time. Equal BED does not necessarily mean clinical equivalence.", "ar": "اذكر ثلاثة افتراضات أو قيود يجب أن تصاحب المقارنة البسيطة المبنية على BED أو EQD2.", "intent": "ذكر 3 شروط/قيود أساسية: مطابقة نسبة α/β للنسيج، افتراض الإصلاح الكامل، وعدم احتساب إعادة التكاثر أو الزمن الكلي.", "kw": ["Matching α/β ratio", "Complete repair assumed", "Repopulation / treatment time ignored"]}, {"lec": 2, "id": "Q456", "ref": "PDF pp. 18-21 (p.2)", "q": "Q456. Explain the difference between a survival fraction plotted on a logarithmic axis and absorbed dose plotted on a linear axis.", "a": "Absorbed dose (Gy) is plotted on the linear X-axis. Surviving fraction is plotted on a logarithmic Y-axis to display large changes in survival and make the shape of the survival curve easier to interpret.", "ar": "اشرح الفرق بين رسم نسبة البقاء على محور لوغاريتمي ورسم الجرعة الممتصة على محور خطّي.", "intent": "تحديد محور كل متغير والسبب في استخدام اللوغاريتمي للبقاء (إظهار التغيرات الكبيرة وتسهيل تفسير شكل المنحنى).", "kw": ["Dose (Gy): linear X-axis", "SF: logarithmic Y-axis", "Large changes & curve shape"]}, {"lec": 3, "id": "Q410", "ref": "PDF pp. 15-16 (p.3)", "q": "Q410. Explain why two materials receiving the same photon exposure in air need not receive the same absorbed dose.", "a": "Exposure is charge per unit mass of air, while absorbed dose is energy imparted per unit mass of a material. The relationship depends on photon energy, absorber composition and geometry.", "ar": "اشرح لماذا مادتان تتعرضان لنفس التعرّض الفوتوني في الهواء لا تتلقيان بالضرورة نفس الجرعة الممتصة.", "intent": "التمييز بين تعريف التعرض (شحنة/كتلة هواء) والجرعة الممتصة (طاقة/كتلة مادة) مع ذكر العوامل المؤثرة.", "kw": ["Charge/mass of air vs energy/mass", "Photon energy", "Absorber composition & geometry"]}, {"lec": 3, "id": "Q415", "ref": "PDF pp. 27-28 (p.3)", "q": "Q415. Explain why a reference dosimetry result should state its beam quality, reference geometry, calibration and corrections.", "a": "Beam quality and geometry define the measurement conditions. The calibration coefficient relates detector response to the reference quantity. Correction factors account for effects such as temperature, pressure, polarity and recombination. These are necessary for accurate, reproducible dosimetry.", "ar": "اشرح لماذا يجب أن يذكر قياس الجرعات المرجعي جودة الحزمة، والهندسة المرجعية، والمعايرة، وعوامل التصحيح.", "intent": "ربط كل عنصر بدوره في دقة القياس وإمكانية تكراره (شروط القياس، معامل المعايرة، وعوامل التصحيح مثل الحرارة والضغط).", "kw": ["Measurement conditions", "Calibration coefficient", "Temp/pressure/polarity/recombination corrections"]}, {"lec": 3, "id": "Q431", "ref": "PDF pp. 17-22 (p.3)", "q": "Q431. Explain the relationship between kerma and collision kerma, and identify a condition favoring agreement with dose.", "a": "Kerma is the initial kinetic energy transferred to charged particles per unit mass. K = Kcol + Krad. Collision kerma excludes energy lost by radiative processes. Under charged-particle equilibrium (CPE) and suitable conditions, absorbed dose equals collision kerma.", "ar": "اشرح العلاقة بين الكيرما (Kerma) وكيرما التصادم (Collision kerma)، وحدّد الشرط الذي يرجّح تساويها مع الجرعة.", "intent": "تعريف الكيرما وكتابة K = Kcol + Krad وتحديد شرط اتزان الجسيمات المشحونة (CPE) لتساوي الجرعة مع Kcol.", "kw": ["K = Kcol + Krad", "Excludes radiative loss", "Charged-particle equilibrium (CPE)"]}, {"lec": 3, "id": "Q439", "ref": "PDF pp. 19-22 (p.3)", "q": "Q439. Explain why establishing CPE permits a connection between dose and collision kerma without rendering their physical definitions identical.", "a": "Under CPE, charged-particle energy entering a volume balances that leaving it statistically. This allows D ≈ Kcol under suitable assumptions. Kerma describes energy transfer, while absorbed dose describes energy imparted to matter.", "ar": "اشرح لماذا يسمح تحقق اتزان الجسيمات المشحونة (CPE) بالربط بين الجرعة وكيرما التصادم دون أن يصبح تعريفهما الفيزيائي متطابقاً.", "intent": "التوازن الإحصائي للطاقة الداخلة والخارجة يعطي D ≈ Kcol، لكن الكيرما تصف «انتقال» الطاقة والجرعة تصف الطاقة «المُودعة/الممتصة».", "kw": ["Energy entering balances leaving", "D ≈ Kcol", "Energy transfer vs energy imparted"]}, {"lec": 3, "id": "Q444", "ref": "PDF p. 25 (p.3)", "q": "Q444. Compare a useful application or property of a chamber, an integrating OSL/TLD dosimeter and a semiconductor detector.", "a": "Ionization chamber: reference dosimetry.\nOSL/TLD: integrates dose over an exposure period.\nSemiconductor detector: high spatial resolution, with response characteristics that must be considered.", "ar": "قارن تطبيقاً أو خاصية مفيدة لكل من غرفة التأيّن، ومقياس OSL/TLD التراكمي، وكاشف أشباه الموصلات.", "intent": "تحديد الميزة/الاستخدام الرئيسي لكل كاشف في العلاج الإشعاعي.", "kw": ["Chamber: reference dosimetry", "OSL/TLD: integrates dose", "Semiconductor: high spatial resolution"]}, {"lec": 3, "id": "Q453", "ref": "PDF pp. 25-27 (p.3)", "q": "Q453. Distinguish a detector's raw signal, calibration coefficient and correction factor.", "a": "Raw signal: the instrument reading, such as collected charge.\nCalibration coefficient: relates the reading to a reference quantity.\nCorrection factor: accounts for differences from the specified measurement conditions.", "ar": "ميّز بين الإشارة الخام للكاشف، ومعامل المعايرة، وعامل التصحيح.", "intent": "تعريف كل مصطلح بسطر واحد واضح ومحدد.", "kw": ["Raw signal (reading/charge)", "Calibration coefficient", "Correction factor"]}, {"lec": 3, "id": "Q459", "ref": "PDF pp. 4-7 (p.3)", "q": "Q459. Explain how a photon can create an ionization-chamber signal despite being electrically uncharged.", "a": "A photon transfers energy to a secondary charged particle, which ionizes the chamber gas. The applied electric field collects the charges and produces a measurable signal.", "ar": "اشرح كيف يمكن للفوتون أن يُحدث إشارة في غرفة التأيّن رغم أنه غير مشحون كهربائياً.", "intent": "التسلسل الفيزيائي: فوتون -> جسيم مشحون ثانوي -> تأيين الغاز -> جمع الشحنات بالمجال الكهربائي -> إشارة.", "kw": ["Secondary charged particle", "Ionizes chamber gas", "Electric field collects charges"]}, {"lec": 3, "id": "Q460", "ref": "PDF pp. 8,13 (p.3)", "q": "Q460. Write the equations and SI units for exposure and absorbed dose, identifying the measured numerator in each.", "a": "Exposure: X = dQ/dm (C/kg); dQ is the absolute charge of ions of one sign produced in air; dm is the mass of air.\nAbsorbed dose: D = de/dm (Gy = J/kg); de is the mean energy imparted to matter; dm is the mass of that matter.", "ar": "اكتب معادلتي التعرّض والجرعة الممتصة ووحدتيهما في النظام الدولي، مع تحديد البسط المقاس في كل منهما.", "intent": "المعادلة + الوحدة (C/kg و Gy=J/kg) + تعريف البسط (dQ و de) والمقام (dm).", "kw": ["X = dQ/dm (C/kg)", "D = de/dm (Gy = J/kg)", "Define dQ & de"]}, {"lec": 4, "id": "Q408", "ref": "PDF pp. 3-4 (p.4)", "q": "Q408. Name three subcellular structures that can be affected by radiation and state one function of each.", "a": "Nucleus: contains DNA.\nMitochondria: produce ATP and regulate cellular stress.\nCell membrane: controls transport of substances and cell signaling.", "ar": "اذكر ثلاثة تراكيب داخل خلوية يمكن أن تتأثر بالإشعاع وحدد وظيفة واحدة لكل منها.", "intent": "النواة، الميتوكوندريا، وغشاء الخلية مع وظيفة واحدة دقيقة لكل تركيب.", "kw": ["Nucleus (DNA)", "Mitochondria (ATP/stress)", "Cell membrane (transport/signaling)"]}, {"lec": 4, "id": "Q425", "ref": "PDF pp. 15-17 (p.4)", "q": "Q425. Explain the distinction between an initial DNA lesion, delayed genomic instability and a clinical cancer outcome.", "a": "A DNA lesion is an initial defect in DNA. Genomic instability is an increased tendency to develop genetic changes in later generations of surviving cells. Neither alone proves that a cell will become cancerous.", "ar": "اشرح الفرق بين آفة الـ DNA الأولية، وعدم الاستقرار الجينومي المتأخر، وحدوث السرطان السريري.", "intent": "التمييز بين الضرر الأولي، والميل المتأخر للتغيرات الجينية بالأجيال التالية، والتأكيد أن أياً منهما وحده لا يثبت تحول الخلية لسرطان.", "kw": ["Initial DNA defect", "Later generations tendency", "Neither alone proves cancer"]}, {"lec": 4, "id": "Q428", "ref": "PDF pp. 13-15 (p.4)", "q": "Q428. Propose two controls needed to study responses in cells not directly irradiated and explain why a stress marker alone cannot establish cancer.", "a": "1. Shield the non-irradiated cells and verify that direct exposure is excluded.\n2. Use a comparable non-irradiated control culture.\nA stress marker shows a cellular response; it does not establish malignant transformation.", "ar": "اقترح ضابطين (Controls) لازمين لدراسة الاستجابات في الخلايا غير المشعّعة مباشرة، واشرح لماذا لا يكفي مؤشر الإجهاد وحده لإثبات السرطان.", "intent": "ذكر ضابطي الحجب واستخدام مزرعة ضابطة، وتوضيح أن مؤشر الإجهاد يدل على استجابة خلوية فقط وليس تحولاً خبيثاً.", "kw": ["Shield non-irradiated cells", "Comparable control culture", "Response ≠ malignant transformation"]}, {"lec": 4, "id": "Q432", "ref": "PDF p. 6 (p.4)", "q": "Q432. Describe the simplified mitochondrial apoptosis sequence from pro-death activation to cellular dismantling.", "a": "Cellular stress activates BAX/BAK, causing cytochrome c release from mitochondria. This activates caspases, which carry out controlled cellular dismantling during apoptosis.", "ar": "صِف التسلسل المبسط لموت الخلية المبرمج الميتوكوندري بدءاً من التنشيط وحتى تفكيك الخلية.", "intent": "التسلسل المختصر: إجهاد -> BAX/BAK -> إطلاق Cytochrome c -> تنشيط Caspases -> تفكيك منظم للخلية.", "kw": ["BAX/BAK activation", "Cytochrome c release", "Caspases dismantling"]}, {"lec": 4, "id": "Q434", "ref": "PDF pp. 10-12 (p.4)", "q": "Q434. Distinguish ATM-associated signaling from ATR-associated signaling and explain their common purpose.", "a": "ATM is commonly activated by DNA double-strand breaks; ATR responds mainly to replication stress. Both coordinate cell-cycle checkpoints and the DNA damage response.", "ar": "ميّز بين إشارات ATM وإشارات ATR واشرح هدفهما المشترك.", "intent": "ATM لكسور الشريط المزدوج، ATR لإجهاد التضاعف، وكلاهما ينسق نقاط التفتيش واستجابة ضرر الـ DNA.", "kw": ["ATM: double-strand breaks", "ATR: replication stress", "Checkpoints & DDR"]}, {"lec": 4, "id": "Q436", "ref": "PDF pp. 9-12 (p.4)", "q": "Q436. Identify two checkpoint locations and describe what damage-related delay at each accomplishes.", "a": "G1/S checkpoint: delays DNA replication to allow damage assessment and repair.\nG2/M checkpoint: delays cell division when DNA damage remains.\nThe intra-S checkpoint also monitors DNA copying.", "ar": "حدّد موقعين لنقاط تفتيش دورة الخلية واشرح ما يحققه التأخير الناتج عن الضرر في كل منهما.", "intent": "نقطة G1/S (تأخير التضاعف للإصلاح) ونقطة G2/M (تأخير الانقسام عند بقاء الضرر).", "kw": ["G1/S: delays replication", "G2/M: delays division", "Intra-S optional mention"]}, {"lec": 4, "id": "Q437", "ref": "PDF pp. 5-7 (p.4)", "q": "Q437. Explain how oxidative injury to mitochondrial DNA and membrane lipids can influence different aspects of cell function.", "a": "Mitochondrial DNA damage may affect ATP production and cellular stress signaling. Lipid peroxidation in the cell membrane may alter membrane permeability and receptor signaling.", "ar": "اشرح كيف يمكن للإصابة التأكسدية لـ DNA الميتوكوندريا ودهون الغشاء أن تؤثر في جوانب مختلفة من وظيفة الخلية.", "intent": "ربط ضرر الميتوكوندريا بـ ATP وإشارات الإجهاد، وأكسدة دهون الغشاء بالنفاذية وإشارات المستقبلات.", "kw": ["mtDNA: ATP & stress signaling", "Lipid peroxidation: permeability & receptors"]}, {"lec": 4, "id": "Q451", "ref": "PDF pp. 13-14 (p.4)", "q": "Q451. Describe three intercellular routes that may contribute to radiation-associated bystander signaling.", "a": "1. Gap junctions connecting neighboring cells.\n2. Soluble signals released into the surrounding fluid.\n3. Extracellular vesicles carrying signals between cells.", "ar": "صِف ثلاثة مسارات بين خلوية قد تساهم في إشارات التأثير المجاور (Bystander) المرتبط بالإشعاع.", "intent": "تعداد الطرق الثلاث بوضوح (الوصلات الفجوية، الإشارات الذائبة، والحويصلات خارج الخلوية).", "kw": ["Gap junctions", "Soluble signals", "Extracellular vesicles"]}, {"lec": 5, "id": "Q402", "ref": "PDF pp. 9-10 (p.5)", "q": "Q402. Explain how oxygen supply and oxygen consumption together determine the likelihood of a hypoxic tumor region.", "a": "Hypoxia occurs when oxygen delivery through the blood supply is insufficient to meet cellular oxygen demand. Abnormal tumor perfusion and high oxygen consumption can produce hypoxic regions.", "ar": "اشرح كيف يحدد إمداد الأكسجين واستهلاكه معاً احتمالية تكوّن منطقة نقص أكسجة (Hypoxia) في الورم.", "intent": "توضيح عدم التوازن بين الإمداد الدموي (التروية غير الطبيعية للورم) والطلب/الاستهلاك الخلوي المرتفع.", "kw": ["Delivery < demand", "Abnormal tumor perfusion", "High oxygen consumption"]}, {"lec": 5, "id": "Q406", "ref": "PDF pp. 6-7 (p.5)", "q": "Q406. Explain how sustained proliferative signaling and resistance to cell death can have complementary effects on a tumor population.", "a": "Sustained proliferative signaling increases cell growth and division. Resistance to cell death reduces loss of cells. Together they support expansion and survival of the tumor population.", "ar": "اشرح كيف يكون لإشارات التكاثر المستمر ومقاومة موت الخلية أثران متكاملان على مجتمع خلايا الورم.", "intent": "الأول يزيد عدد الخلايا بالنمو والانقسام، والثاني يقلل فقدانها، فيدعمان معاً التوسع والبقاء.", "kw": ["Increases growth & division", "Reduces cell loss", "Expansion & survival"]}, {"lec": 5, "id": "Q412", "ref": "PDF pp. 10-12 (p.5)", "q": "Q412. State why OER alone cannot predict a tumor's complete dose-response curve.", "a": "OER = dose under hypoxia / dose under oxygenation for the same biological endpoint. Tumor response also depends on DNA damage and repair, radiation quality, cell state, heterogeneity and fractionation.", "ar": "اذكر لماذا لا يمكن لمعامل تعزيز الأكسجين (OER) وحده التنبؤ بمنحنى الاستجابة الكامل للجرعة في الورم.", "intent": "تعريف OER ثم ذكر العوامل البيولوجية والفيزيائية الأخرى المؤثرة في استجابة الورم.", "kw": ["OER = dose hypoxia / dose oxic", "DNA repair & radiation quality", "Heterogeneity & fractionation"]}, {"lec": 5, "id": "Q414", "ref": "PDF pp. 8-12 (p.5)", "q": "Q414. Explain why the biological characteristics of a pretreatment tumor biopsy may not describe all surviving cells after treatment.", "a": "Tumor subclones and regions differ in genetic alterations, oxygenation and other microenvironmental factors. Treatment may select surviving resistant cells, so one pretreatment biopsy may not represent the surviving population.", "ar": "اشرح لماذا قد لا تصف الخصائص البيولوجية لخزعة الورم قبل العلاج جميع الخلايا الناجية بعد العلاج.", "intent": "وجود تباين داخل الورم (Subclones) وأن العلاج ينتقي الخلايا المقاومة الناجية.", "kw": ["Subclones & heterogeneity", "Oxygenation/microenvironment", "Selection of resistant cells"]}, {"lec": 5, "id": "Q433", "ref": "PDF p. 5 (p.5)", "q": "Q433. Explain initiation, clonal expansion and progression in the multistep model of carcinogenesis.", "a": "Initiation: a heritable cellular alteration.\nClonal expansion: proliferation of altered cells with a selective advantage.\nProgression: accumulation of further changes favoring malignant behavior.", "ar": "اشرح مراحل البدء (Initiation)، والتوسع النسيلي، والتطور (Progression) في نموذج التسرطن متعدد الخطوات.", "intent": "تعريف المراحل الثلاث بالترتيب وبدقة ومختصر مفيد.", "kw": ["Initiation: heritable alteration", "Clonal expansion: selective advantage", "Progression: malignant behavior"]}, {"lec": 5, "id": "Q443", "ref": "PDF p. 7 (p.5)", "q": "Q443. Select three cancer hallmarks and explain how each may benefit a tumor population.", "a": "1. Sustained proliferative signaling increases cell division.\n2. Resistance to cell death supports cell survival.\n3. Angiogenesis provides blood supply to support tumor growth.", "ar": "اختر ثلاث سمات للسرطان (Cancer hallmarks) واشرح كيف تفيد كل منها مجتمع خلايا الورم.", "intent": "اختيار 3 سمات واضحة مع فائدة كل سمة للورم.", "kw": ["Proliferative signaling", "Resistance to cell death", "Angiogenesis"]}, {"lec": 5, "id": "Q455", "ref": "PDF pp. 3-4 (p.5)", "q": "Q455. Distinguish a free radical from the broader class of ROS, using hydroxyl radical and hydrogen peroxide as examples.", "a": "A free radical contains an unpaired electron. The hydroxyl radical (OH) is a free radical and a reactive oxygen species (ROS). Hydrogen peroxide (H₂O₂) is a ROS but not a free radical.", "ar": "ميّز بين الجذر الحر والفئة الأوسع من مركبات الأكسجين التفاعلية (ROS) باستخدام جذر الهيدروكسيل وبيروكسيد الهيدروجين كمثالين.", "intent": "الجذر الحر يمتلك إلكتروناً منفرداً؛ OH جذر حر وROS معاً، بينما H₂O₂ هو ROS لكنه ليس جذراً حراً.", "kw": ["Unpaired electron", "OH: free radical + ROS", "H₂O₂: ROS only"]}, {"lec": 5, "id": "Q461", "ref": "PDF p. 6 (p.5)", "q": "Q461. Explain the functional difference between an activated oncogene, a lost tumor suppressor and a defective DNA-repair gene.", "a": "Activated oncogene: increases growth signaling.\nLoss of a tumor suppressor: removes growth restraints.\nDefective DNA-repair gene: impairs repair and increases genomic instability.", "ar": "اشرح الفرق الوظيفي بين الجين المسرطن المنشّط، وفقدان جين كابح للورم، وتعطّل جين إصلاح الـ DNA.", "intent": "تحديد الأثر الوظيفي المباشر لكل فئة من الجينات الثلاث.", "kw": ["Oncogene: growth signaling", "Tumor suppressor: removes restraints", "DNA-repair gene: genomic instability"]}, {"lec": 6, "id": "Q401", "ref": "PDF pp. 15-17 (p.6)", "q": "Q401. Why is dose-volume evaluation performed on specified structures rather than relying only on an overall patient mean dose?", "a": "Target coverage and normal-tissue dose must be evaluated for each structure. An overall mean dose may conceal a target cold spot or a high dose to an OAR. Structure-specific DVHs are therefore used with spatial dose review.", "ar": "لماذا يُجرى تقييم الجرعة-الحجم (DVH) على تراكيب محددة بدلاً من الاعتماد على متوسط جرعة المريض الكلي فقط؟", "intent": "المتوسط الكلي قد يخفي منطقة باردة بالهدف أو جرعة عالية بعضو حرج، لذا نحتاج DVH لكل تركيب مع مراجعة التوزيع المكاني.", "kw": ["Conceals cold spot / OAR hotspot", "Structure-specific DVHs", "Spatial dose review"]}, {"lec": 6, "id": "Q405", "ref": "PDF p. 14 (p.6)", "q": "Q405. Explain the distinct purpose of GTV, CTV, ITV and PTV.", "a": "GTV: gross demonstrable disease.\nCTV: clinical extent including possible microscopic spread.\nITV: accounts for relevant internal motion.\nPTV: accounts for setup and other geometric uncertainties.", "ar": "اشرح الغرض المميز لكل من GTV وCTV وITV وPTV.", "intent": "تعريف الحجوم الأربعة بدقة وتمييز دور كل حجم في التخطيط.", "kw": ["GTV: gross disease", "CTV: microscopic spread", "ITV: internal motion", "PTV: setup uncertainties"]}, {"lec": 6, "id": "Q417", "ref": "PDF pp. 5-6 (p.6)", "q": "Q417. Explain why increasing prescription dose cannot be treated as the sole method of improving the therapeutic ratio.", "a": "Increasing tumor dose may increase TCP but also NTCP. Improving conformity, target coverage and OAR sparing can improve the therapeutic ratio without increasing the prescription dose alone.", "ar": "اشرح لماذا لا يمكن اعتبار زيادة الجرعة الموصوفة الوسيلة الوحيدة لتحسين النسبة العلاجية.", "intent": "لأنها ترفع TCP وأيضاً NTCP، بينما تحسين المطابقة وتغطية الهدف وحماية الأعضاء الحرجة يحسن النسبة العلاجية.", "kw": ["Increases TCP & NTCP", "Conformity & coverage", "OAR sparing"]}, {"lec": 6, "id": "Q420", "ref": "PDF pp. 17-18 (p.6)", "q": "Q420. Compare 3DCRT, IMRT and VMAT in terms of fluence shaping and treatment geometry.", "a": "3DCRT: mainly static conformal fields.\nIMRT: variable beam fluence using MLC motion or segments.\nVMAT: modulation of the beam during gantry rotation.", "ar": "قارن بين 3DCRT وIMRT وVMAT من حيث تشكيل شدة الحزمة وهندسة العلاج.", "intent": "حقول ثابتة مقابل تدفق متغير بـ MLC مقابل تعديل أثناء دوران الـ Gantry.", "kw": ["3DCRT: static fields", "IMRT: variable fluence / MLC", "VMAT: gantry rotation modulation"]}, {"lec": 6, "id": "Q424", "ref": "PDF pp. 19-20 (p.6)", "q": "Q424. Identify three independent categories of error that cannot be excluded by a satisfactory machine-output check alone.", "a": "1. Incorrect patient identification or prescription.\n2. Errors in target delineation or treatment planning.\n3. Errors in patient setup or internal anatomy.\nCorrect output alone does not rule out these errors.", "ar": "حدّد ثلاث فئات مستقلة من الأخطاء لا يمكن استبعادها بمجرد نجاح فحص خرج الجهاز.", "intent": "ذكر أخطاء خارج نطاق خرج الجهاز: هوية المريض/الوصفة، تحديد الهدف/التخطيط، ووضعية المريض/التشريح الداخلي.", "kw": ["Patient ID / prescription", "Delineation / planning", "Setup / internal anatomy"]}, {"lec": 6, "id": "Q426", "ref": "PDF pp. 8-10 (p.6)", "q": "Q426. Distinguish TCP and NTCP and identify two factors that influence each.", "a": "TCP: probability of local tumor control; influenced by tumor burden and dose distribution.\nNTCP: probability of a specified normal-tissue complication; influenced by irradiated organ volume and dose distribution.", "ar": "ميّز بين TCP وNTCP وحدّد عاملين يؤثران في كل منهما.", "intent": "تعريف احتمالية السيطرة على الورم ومضاعفات الأنسجة السليمة مع عاملين لكل واحدة.", "kw": ["TCP: burden & dose", "NTCP: irradiated volume & dose"]}, {"lec": 6, "id": "Q440", "ref": "PDF pp. 19-20 (p.6)", "q": "Q440. A setup deviation was corrected using approved image guidance. Explain two reasons that a separate independent review of the treatment record may remain necessary.", "a": "An independent record review checks the correct patient and approved prescription or plan. It also verifies that recorded fractions and delivery parameters match the prescribed treatment. IGRT verifies geometry, not all treatment records.", "ar": "تم تصحيح انحراف في وضعية المريض باستخدام التوجيه الصوري المعتمد. اشرح سببين لبقاء المراجعة المستقلة لسجل العلاج ضرورية.", "intent": "التحقق من المريض/الوصفة، والتحقق من مطابقة الجلسات والمعلمات المسجلة، لأن IGRT يفحص الهندسة فقط.", "kw": ["Correct patient & plan", "Recorded fractions & parameters", "IGRT verifies geometry only"]}, {"lec": 6, "id": "Q462", "ref": "PDF p. 3 (p.6)", "q": "Q462. Define curative, adjuvant and palliative treatment intent.", "a": "Curative: aims to eradicate disease.\nAdjuvant: reduces recurrence risk after another treatment.\nPalliative: relieves symptoms such as pain or bleeding.", "ar": "عرّف الغرض العلاجي الشافي (Curative)، والمساعد (Adjuvant)، والتلطيفي (Palliative).", "intent": "تعريف مختصر وواضح لهدف كل نوع من العلاج.", "kw": ["Curative: eradicate disease", "Adjuvant: reduce recurrence", "Palliative: relieve symptoms"]}, {"lec": 7, "id": "Q403", "ref": "PDF pp. 16-19 (p.7)", "q": "Q403. Explain why beam-off access control, machine-output monitoring and geometric QA cannot substitute for one another.", "a": "Access control prevents irradiation under unsafe room-access conditions. Output monitoring checks beam output and termination. Geometric QA verifies treatment geometry and isocenter accuracy. Each checks a different aspect of safety and accuracy.", "ar": "اشرح لماذا لا يمكن لأنظمة منع الدخول، ومراقبة خرج الجهاز، وضمان الجودة الهندسي أن تحل محل بعضها البعض.", "intent": "توضيح أن كل نظام يفحص جانباً مستقلاً من السلامة والدقة.", "kw": ["Access control: safe room", "Output monitoring: beam & termination", "Geometric QA: isocenter/geometry"]}, {"lec": 7, "id": "Q409", "ref": "PDF pp. 15-16 (p.7)", "q": "Q409. Differentiate the functions of jaws, MLC and transmission monitor chamber.", "a": "Jaws: define rectangular field boundaries.\nMLC: shapes irregular fields and modulates fluence.\nTransmission monitor chamber: monitors beam output, supports termination and monitors beam symmetry.", "ar": "فرّق بين وظائف الفكوك (Jaws)، ومعدد الأوراق (MLC)، وغرفة المراقبة الناقلة (Transmission monitor chamber).", "intent": "تحديد الوظيفة الأساسية لكل جزء من أجزاء رأس المعجل الخطي.", "kw": ["Jaws: rectangular field", "MLC: irregular & fluence", "Monitor chamber: output/termination/symmetry"]}, {"lec": 7, "id": "Q411", "ref": "PDF pp. 9-12 (p.7)", "q": "Q411. Describe the roles of the electron gun, RF source, waveguide and photon target.", "a": "Electron gun: produces and injects electrons.\nRF source: supplies microwave energy.\nWaveguide: accelerates electrons.\nPhoton target: converts electron kinetic energy into bremsstrahlung photons.", "ar": "صِف أدوار مدفع الإلكترونات، ومصدر التردد الراديوي (RF)، وموجّه الموجات (Waveguide)، وهدف الفوتونات.", "intent": "تحديد دور كل مكوّن أساسي في مسار إنتاج الحزمة داخل الـ LINAC.", "kw": ["Gun: inject electrons", "RF: microwave energy", "Waveguide: accelerate", "Target: bremsstrahlung photons"]}, {"lec": 7, "id": "Q421", "ref": "PDF pp. 18-20 (p.7)", "q": "Q421. Explain why particle therapy range uncertainty must be considered despite the physical advantage of a Bragg peak.", "a": "Particle range depends on beam energy and the material along the beam path. Range uncertainty can shift the Bragg peak, reducing target coverage or increasing dose to nearby OARs.", "ar": "اشرح لماذا يجب مراعاة عدم اليقين في المدى بالعلاج بالجسيمات رغم الميزة الفيزيائية لقمة براغ (Bragg peak).", "intent": "أي انزياح لقمة براغ نتيجة تغيّر المادة أو الطاقة قد يقلل تغطية الهدف أو يزيد الجرعة على عضو حرج قريب.", "kw": ["Energy & material path", "Bragg peak shift", "Coverage vs OAR dose"]}, {"lec": 7, "id": "Q445", "ref": "PDF pp. 5-6 (p.7)", "q": "Q445. Explain the relationship between radioactive decay constant, number of unstable nuclei and activity.", "a": "A = λN, where A is activity (Bq), λ is the decay constant and N is the number of unstable nuclei. As the number of nuclei decreases through radioactive decay, activity also decreases.", "ar": "اشرح العلاقة بين ثابت الاضمحلال الإشعاعي، وعدد النوى غير المستقرة، والنشاط الإشعاعي.", "intent": "كتابة A = λN وتعريف الرموز وتوضيح تناقص النشاط مع تناقص عدد النوى.", "kw": ["A = λN", "Bq unit", "Decreasing N -> decreasing A"]}, {"lec": 7, "id": "Q446", "ref": "PDF pp. 13-14 (p.7)", "q": "Q446. Distinguish the purpose of a photon flattening filter from an electron scattering foil or scanning system.", "a": "A photon flattening filter compensates for the forward-peaked fluence to produce a relatively flat reference profile. An electron scattering foil or scanning system broadens the electron beam.", "ar": "ميّز بين غرض مرشح تسوية الفوتونات، ورقاقة تشتيت الإلكترونات أو نظام المسح.", "intent": "الفلتر يسوّي التدفق الفوتوني المدبب للأمام، بينما رقاقة التشتيت/المسح توسّع حزمة الإلكترونات.", "kw": ["Flattening filter: flat profile", "Scattering foil: broadens electrons"]}, {"lec": 7, "id": "Q449", "ref": "PDF p. 3 (p.7)", "q": "Q449. Compare spontaneous radioactive sources with electrically generated therapeutic beams.", "a": "A radioactive source emits radiation spontaneously and continues to decay when the unit is off. An X-ray tube or LINAC requires electrical energy to generate the therapeutic radiation.", "ar": "قارن بين المصادر المشعة التلقائية والحزم العلاجية المولّدة كهربائياً.", "intent": "الاستمرارية في الانبعاث والاضمحلال للمصدر المشع مقابل الاعتماد على الكهرباء في المعجل أو أنبوب الأشعة.", "kw": ["Spontaneous & continuous decay", "Electrical energy required"]}, {"lec": 7, "id": "Q464", "ref": "PDF pp. 5-8 (p.7)", "q": "Q464. Explain why treatment time on a radioactive-source unit may increase over its source lifetime.", "a": "A(t) = A₀ × 2^(-t/T½). The dose rate decreases approximately with source activity for unchanged geometry. Therefore, the same prescribed dose requires a longer treatment time.", "ar": "اشرح لماذا قد يزداد زمن العلاج في جهاز يعتمد على مصدر مشع على مدار عمر المصدر.", "intent": "كتابة قانون الاضمحلال وتوضيح انخفاض معدل الجرعة مع النشاط الإشعاعي، مما يطيل وقت الجلسة لنفس الجرعة.", "kw": ["A(t) = A₀ × 2^(-t/T½)", "Dose rate decreases", "Longer treatment time"]}, {"lec": 8, "id": "Q416", "ref": "PDF pp. 5-8 (p.8)", "q": "Q416. Describe why a CT density override may be considered in a corrupted region and what must be established before applying it.", "a": "CT artifacts can corrupt HU values and cause incorrect material or density assignments in the TPS. A density override requires identification of the affected region, reliable material information and a validated correction procedure.", "ar": "صِف لماذا قد يُلجأ إلى استبدال/تجاوز الكثافة في صورة CT ضمن منطقة متضررة، وما الذي يجب التأكد منه قبل تطبيقه.", "intent": "الشوائب تشوّه قيم HU وتخطئ الكثافة في TPS؛ وقبل الاستبدال نحتاج تحديد المنطقة، معلومات موثوقة عن المادة، وإجراء تصحيح متحقق منه.", "kw": ["CT artifacts corrupt HU", "Identify region & reliable material", "Validated correction procedure"]}, {"lec": 8, "id": "Q427", "ref": "PDF pp. 11-12 (p.8)", "q": "Q427. Explain the reason for distinguishing patient-specific mean setup error from day-to-day variation when estimating a population margin.", "a": "Systematic error is the persistent mean displacement for a patient. Random error is the variation between fractions. Their effects differ, so they have different weights in the classic margin formula: M = 2.5Σ + 0.7σ.", "ar": "اشرح سبب التمييز بين متوسط خطأ الوضعية الخاص بالمريض والتباين اليومي عند تقدير هامش التخطيط.", "intent": "الخطأ المنهجي (Systematic) مقابل العشوائي (Random) واختلاف وزنهما في معادلة M = 2.5Σ + 0.7σ.", "kw": ["Systematic vs Random", "M = 2.5Σ + 0.7σ"]}, {"lec": 8, "id": "Q429", "ref": "PDF pp. 19-20 (p.8)", "q": "Q429. Explain why D95%, V20Gy, HI and Paddick CI provide complementary rather than interchangeable information.", "a": "D95%: dose received by at least 95% of the structure.\nV20Gy: volume receiving at least 20 Gy.\nHI = (D2% - D98%) / D50%: dose uniformity within the target.\nPaddick CI: conformity of the prescription isodose volume to the target. Each measures a different aspect of the plan.", "ar": "اشرح لماذا توفّر مؤشرات D95% وV20Gy وHI وPaddick CI معلومات متكاملة وليست بديلة عن بعضها.", "intent": "تعريف المؤشرات الأربعة ومعادلة HI وبيان أن كل مؤشر يقيس جانباً مختلفاً من جودة الخطة.", "kw": ["D95% & V20Gy", "HI = (D2% - D98%) / D50%", "Paddick CI: conformity"]}, {"lec": 8, "id": "Q435", "ref": "PDF pp. 4-7 (p.8)", "q": "Q435. Explain how slice thickness, mAs and kVp each influence CT information used in radiotherapy.", "a": "Slice thickness affects voxel sampling and spatial resolution. mAs influences quantum noise. kVp affects attenuation contrast and CT-number calibration. A consistent CT protocol is required.", "ar": "اشرح كيف يؤثر كل من سمك الشريحة، وmAs، وkVp على معلومات صورة CT المستخدمة في العلاج الإشعاعي.", "intent": "ربط كل معامل بتأثيره المحدد (الدقة المكانية، الضوضاء الكمية، التباين ومعايرة أرقام CT).", "kw": ["Slice thickness: spatial resolution", "mAs: quantum noise", "kVp: contrast & CT calibration"]}, {"lec": 8, "id": "Q441", "ref": "PDF pp. 6-7 (p.8)", "q": "Q441. State the approximate HU values for air and water and explain what HU represents.", "a": "Water ≈ 0 HU; air ≈ -1000 HU.\nHU = 1000(μ - μwater)/μwater. It describes relative linear attenuation at CT imaging energies, not electron density directly.", "ar": "اذكر القيم التقريبية لـ HU لكل من الهواء والماء واشرح ماذا تمثل وحدة هاونسفيلد (HU).", "intent": "القيم (0 و -1000) والمعادلة والتوضيح أنها تمثل معامل التوهين الخطي النسبي وليس كثافة الإلكترونات مباشرة.", "kw": ["Water ≈ 0, Air ≈ -1000", "HU = 1000(μ - μwater)/μwater", "Linear attenuation, not electron density"]}, {"lec": 8, "id": "Q448", "ref": "PDF pp. 18-21 (p.8)", "q": "Q448. Explain how two calculated plans may appear different because of calculation grid and dose-reporting convention rather than beam geometry.", "a": "A coarse calculation grid may miss steep dose gradients or small hot spots. Dose-to-water and dose-to-medium conventions can give different reported doses. Grid size and dose-reporting convention should be matched when comparing algorithms.", "ar": "اشرح كيف يمكن لخطتين محسوبتين أن تظهرا مختلفتين بسبب شبكة الحساب وطريقة تقرير الجرعة بدلاً من هندسة الحزمة.", "intent": "تأثير خشونة شبكة الحساب على التدرجات الحادة والبقع الساخنة، والفرق بين الجرعة للماء وللوسط.", "kw": ["Coarse grid misses gradients", "Dose-to-water vs dose-to-medium", "Match when comparing"]}, {"lec": 8, "id": "Q454", "ref": "PDF pp. 14-15 (p.8)", "q": "Q454. Distinguish mathematical optimization from final dose calculation and clinical plan assessment.", "a": "Optimization selects beam parameters using dose objectives. Final dose calculation evaluates the resulting deliverable dose. Clinical assessment checks target coverage, OAR constraints, DVHs, spatial dose and deliverability.", "ar": "ميّز بين التحسين الرياضي (Optimization)، والحساب النهائي للجرعة، والتقييم السريري للخطة.", "intent": "تحديد دور كل مرحلة من المراحل الثلاث بالترتيب.", "kw": ["Optimization: beam parameters", "Final calculation: deliverable dose", "Assessment: coverage/OAR/DVH"]}, {"lec": 8, "id": "Q458", "ref": "PDF pp. 9-10 (p.8)", "q": "Q458. Differentiate rigid and deformable registration and state one reason why registration accuracy must be inspected.", "a": "Rigid registration uses translation and rotation. Deformable registration estimates local anatomical changes. Registration must be inspected using anatomical landmarks and the target region to avoid incorrect alignment.", "ar": "فرّق بين المطابقة الصلبة (Rigid) والمطابقة المرنة (Deformable) واذكر سبباً واحداً لضرورة فحص دقة المطابقة.", "intent": "إزاحة ودوران فقط مقابل تقدير تغيرات تشريحية موضعية، مع فحص المعالم التشريحية لتجنب خطأ المحاذاة.", "kw": ["Rigid: translation & rotation", "Deformable: local changes", "Inspect anatomical landmarks"]}];
+    const STORAGE_KEY = "rt_mistakes_ultimate_v1";
+
+    let soundEnabled = true;
+    let selectedLecs = new Set([1,2,3,4,5,6,7,8]);
+    let timerSeconds = 120;
+    let timerInterval = null;
+    let remainingSec = 0;
+    let qStartMs = 0;
+
+    let queue = [];
+    let currentCard = null;
+    let isRevealed = false;
+    let totalInSession = 0;
+    let answeredCount = 0;
+    let okCount = 0;
+    let badCount = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let totalTimeSec = 0;
+    let showKeywords = false;
+    let audioCtx = null;
+
+    // Web Audio API (no external files)
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function tone(freq, dur = 0.12, type = "sine", delay = 0, vol = 0.08) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + dur);
+    }
+    function playClick() { tone(520, 0.06, "triangle", 0, 0.07); }
+    function playScaleNote(count) {
+      const scale = [330, 370, 415, 440, 494, 554, 622, 659];
+      const f = scale[Math.min(count, scale.length) - 1] || 330;
+      tone(f, 0.12, "triangle", 0, 0.09);
+    }
+    function playFlip() { tone(440, 0.08, "sine", 0, 0.07); tone(660, 0.12, "triangle", 0.05, 0.07); }
+    function playTick() { tone(980, 0.03, "square", 0, 0.035); }
+    function playBoom() { tone(150, 0.3, "sawtooth", 0, 0.14); tone(85, 0.4, "triangle", 0.06, 0.15); }
+    function playBad() { tone(235, 0.15, "sawtooth", 0, 0.08); tone(180, 0.22, "sawtooth", 0.1, 0.08); }
+    function playComboOk(lvl) {
+      if (lvl === 1) {
+        tone(587, 0.1, "triangle", 0, 0.08);
+        tone(784, 0.16, "triangle", 0.07, 0.09);
+      } else if (lvl === 2) {
+        tone(587, 0.1, "triangle", 0, 0.09);
+        tone(784, 0.12, "triangle", 0.07, 0.1);
+        tone(988, 0.2, "sine", 0.14, 0.1);
+      } else {
+        tone(523, 0.1, "triangle", 0, 0.09);
+        tone(659, 0.1, "triangle", 0.06, 0.09);
+        tone(784, 0.12, "triangle", 0.12, 0.1);
+        tone(1046, 0.26, "sine", 0.19, 0.12);
+      }
+    }
+
+    function popAnim(el) {
+      if (!el) return;
+      el.classList.remove("pop");
+      void el.offsetWidth;
+      el.classList.add("pop");
+    }
+
+    function handleHome(btn) {
+      popAnim(btn);
+      playClick();
+      navTo("home");
+    }
+
+    function toggleSound(btn) {
+      soundEnabled = !soundEnabled;
+      popAnim(btn);
+      btn.classList.toggle("muted", !soundEnabled);
+      document.getElementById("sound-on-svg").style.display = soundEnabled ? "block" : "none";
+      document.getElementById("sound-off-svg").style.display = soundEnabled ? "none" : "block";
+      if (soundEnabled) playClick();
+    }
+
+    function loadMistakes() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveMistakes(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      updateMistakesBadge();
+    }
+    function updateMistakesBadge() {
+      const n = loadMistakes().length;
+      const el = document.getElementById("mistakes-count");
+      el.textContent = n;
+      el.classList.toggle("zero", n === 0);
+    }
+
+    function navTo(id) {
+      clearInterval(timerInterval);
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + id).classList.add("active");
+      const bombMini = document.getElementById("bomb-mini");
+      const streakPill = document.getElementById("streak-pill");
+      if (id !== "quiz") {
+        bombMini.classList.add("hidden");
+        streakPill.style.display = "none";
+      }
+      if (id === "home") document.getElementById("counter-txt").textContent = "تحدى نفسك";
+      if (id === "mistakes") document.getElementById("counter-txt").textContent = "الأخطاء";
+      if (id === "summary") document.getElementById("counter-txt").textContent = "النتيجة";
+    }
+
+    function renderLecGrid() {
+      const grid = document.getElementById("lec-grid");
+      grid.innerHTML = LECTURES.map(l => `
+        <button class="lec-chip ${selectedLecs.has(l.id) ? 'selected' : ''}" onclick="toggleLec(${l.id}, this)">
+          L${l.id}
+        </button>
+      `).join("");
+      document.getElementById("sel-count-label").textContent = `${selectedLecs.size} محددة`;
+    }
+
+    function pulseMuscle() {
+      const m = document.getElementById("muscle-badge");
+      m.classList.add("boost");
+      setTimeout(() => m.classList.remove("boost"), 220);
+    }
+
+    function toggleLec(id, btn) {
+      if (selectedLecs.has(id)) {
+        selectedLecs.delete(id);
+        btn.classList.remove("selected");
+        playClick();
+      } else {
+        selectedLecs.add(id);
+        btn.classList.add("selected");
+        playScaleNote(selectedLecs.size);
+        pulseMuscle();
+      }
+      document.getElementById("sel-count-label").textContent = `${selectedLecs.size} محددة`;
+    }
+
+    function quickSelect(ids) {
+      selectedLecs = new Set(ids);
+      renderLecGrid();
+      playScaleNote(selectedLecs.size);
+      pulseMuscle();
+    }
+
+    function pickTimer(btn, sec) {
+      playClick();
+      timerSeconds = sec;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startChallenge(customList = null) {
+      if (!customList && selectedLecs.size === 0) {
+        alert("حدد محاضرة واحدة على الأقل.");
+        return;
+      }
+      playComboOk(1);
+      const pool = customList ? customList : QUESTIONS.filter(q => selectedLecs.has(q.lec));
+      showKeywords = customList ? true : (selectedLecs.size <= 2);
+      queue = shuffle(pool);
+      totalInSession = queue.length;
+      answeredCount = 0;
+      okCount = 0;
+      badCount = 0;
+      streak = 0;
+      bestStreak = 0;
+      totalTimeSec = 0;
+      navTo("quiz");
+      nextCard();
+    }
+
+    function nextCard() {
+      clearInterval(timerInterval);
+      if (queue.length === 0) {
+        showSummary();
+        return;
+      }
+      currentCard = queue.shift();
+      isRevealed = false;
+      qStartMs = Date.now();
+
+      const shell = document.getElementById("card-shell");
+      shell.classList.remove("expanded", "combo-glow");
+
+      document.getElementById("counter-txt").textContent = `${Math.min(answeredCount + 1, totalInSession)} / ${totalInSession}`;
+      const sp = document.getElementById("streak-pill");
+      sp.style.display = "inline-block";
+      sp.textContent = `🔥 ${streak}`;
+
+      // Zero lecture/source leak on question face
+      document.getElementById("card-body").innerHTML = `
+        <div class="exam-q">${currentCard.q}</div>
+        <div class="tap-hint">اضغط على البطاقة لإظهار الحل والترجمة</div>
+      `;
+
+      startFuseTimer();
+    }
+
+    function revealCard() {
+      if (isRevealed || !currentCard) return;
+      isRevealed = true;
+      playFlip();
+
+      const shell = document.getElementById("card-shell");
+      shell.classList.add("expanded");
+
+      const kwHtml = (showKeywords && currentCard.kw)
+        ? `<div class="kw-row">${currentCard.kw.map(k => `<span class="kw-pill">${k}</span>`).join("")}</div>`
+        : "";
+
+      document.getElementById("card-body").innerHTML = `
+        <div class="answer-stack">
+          <div class="model-box">
+            <div class="model-label">Model Answer</div>
+            ${currentCard.a}
+          </div>
+          <div class="ar-box">
+            <strong>ترجمة السؤال:</strong>
+            ${currentCard.ar}
+          </div>
+          <div class="ar-box">
+            <strong>شنو يريد الدكتور من السؤال:</strong>
+            ${currentCard.intent}
+          </div>
+          ${kwHtml}
+        </div>
+      `;
+    }
+
+    function startFuseTimer() {
+      clearInterval(timerInterval);
+      const mini = document.getElementById("bomb-mini");
+      const edge = document.getElementById("fuse-edge");
+      const fill = document.getElementById("fuse-fill");
+      mini.classList.remove("danger");
+      fill.classList.remove("danger");
+
+      if (timerSeconds === 0) {
+        mini.classList.add("hidden");
+        edge.style.display = "none";
+        return;
+      }
+
+      mini.classList.remove("hidden");
+      edge.style.display = "block";
+      remainingSec = timerSeconds;
+      updateFuseUI();
+
+      timerInterval = setInterval(() => {
+        remainingSec--;
+        updateFuseUI();
+
+        if (remainingSec <= 20 && remainingSec > 0) {
+          mini.classList.add("danger");
+          fill.classList.add("danger");
+          playTick();
+        }
+
+        if (remainingSec <= 0) {
+          clearInterval(timerInterval);
+          playBoom();
+          showToast("انتهى الوقت — سُجّل خطأ وسيُعاد السؤال!");
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateFuseUI() {
+      const m = String(Math.floor(Math.max(0, remainingSec) / 60)).padStart(2, "0");
+      const s = String(Math.max(0, remainingSec) % 60).padStart(2, "0");
+      document.getElementById("timer-num").textContent = `${m}:${s}`;
+      const pct = Math.max(0, (remainingSec / timerSeconds) * 100);
+      document.getElementById("fuse-fill").style.width = `${pct}%`;
+    }
+
+    function handleTimeout() {
+      streak = 0;
+      badCount++;
+      totalTimeSec += timerSeconds;
+      addMistake(currentCard);
+      // Re-queue card after 2-3 items
+      const pos = Math.min(queue.length, 3);
+      queue.splice(pos, 0, currentCard);
+      setTimeout(nextCard, 650);
+    }
+
+    function addMistake(card) {
+      const list = loadMistakes();
+      if (!list.some(m => m.id === card.id)) {
+        list.push(card);
+        saveMistakes(list);
+      }
+    }
+
+    function spawnConfetti(count = 28) {
+      const layer = document.getElementById("confetti-layer");
+      const colors = ["#294668", "#d4a14f", "#257a56", "#5b86b8", "#e8c072"];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        const fromLeft = i % 2 === 0;
+        piece.style.left = fromLeft ? `${Math.random() * 28}%` : `${72 + Math.random() * 28}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty("--dx", `${(fromLeft ? 1 : -1) * (50 + Math.random() * 190)}px`);
+        piece.style.setProperty("--rot", `${360 + Math.random() * 720}deg`);
+        piece.style.setProperty("--dur", `${1.0 + Math.random() * 0.8}s`);
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 2000);
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("combo-toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1300);
+    }
+
+    function markAnswer(correct) {
+      if (!currentCard) return;
+      clearInterval(timerInterval);
+      const elapsed = Math.max(1, Math.round((Date.now() - qStartMs) / 1000));
+      totalTimeSec += elapsed;
+
+      if (correct) {
+        okCount++;
+        answeredCount++;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+
+        const lvl = streak >= 3 ? 3 : (streak === 2 ? 2 : 1);
+        playComboOk(lvl);
+        if (lvl === 1) spawnConfetti(22);
+        else if (lvl === 2) { spawnConfetti(42); showToast("🔥 ممتاز! 2 متتالية"); }
+        else {
+          document.getElementById("card-shell").classList.add("combo-glow");
+          spawnConfetti(70);
+          setTimeout(() => spawnConfetti(35), 220);
+          showToast(`🌟 استمر! سلسلة ${streak}`);
+        }
+      } else {
+        badCount++;
+        answeredCount++;
+        streak = 0;
+        playBad();
+        addMistake(currentCard);
+        // Re-queue to reinforce recall in same session
+        const pos = Math.min(queue.length, 3);
+        queue.splice(pos, 0, currentCard);
+      }
+
+      setTimeout(nextCard, 260);
+    }
+
+    function showSummary() {
+      playComboOk(3);
+      spawnConfetti(80);
+      document.getElementById("st-ok").textContent = okCount;
+      document.getElementById("st-bad").textContent = badCount;
+      const totalAns = Math.max(1, okCount + badCount);
+      document.getElementById("st-avg").textContent = `${Math.round(totalTimeSec / totalAns)}s`;
+      document.getElementById("st-best").textContent = bestStreak;
+      navTo("summary");
+    }
+
+    function openMistakes(btn) {
+      popAnim(btn);
+      playClick();
+      const list = loadMistakes();
+      const container = document.getElementById("mistakes-list");
+      if (!list.length) {
+        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px;">لا توجد أخطاء مسجلة حالياً.</div>`;
+      } else {
+        container.innerHTML = list.map(m => `
+          <div class="mistake-item" id="mi-${m.id}">
+            <input type="checkbox" class="m-check" data-id="${m.id}" checked />
+            <div class="m-content">
+              <div class="m-q">${m.q}</div>
+              <div class="m-a">${m.a}</div>
+            </div>
+            <button class="m-del" title="حذف السؤال" onclick="deleteMistake('${m.id}')">🗑</button>
+          </div>
+        `).join("");
+      }
+      navTo("mistakes");
+    }
+
+    function deleteMistake(id) {
+      playClick();
+      const list = loadMistakes().filter(m => m.id !== id);
+      saveMistakes(list);
+      const row = document.getElementById("mi-" + id);
+      if (row) row.remove();
+      if (!list.length) openMistakes(document.getElementById("mistakes-btn"));
+    }
+
+    function practiceMistakes() {
+      const list = loadMistakes();
+      if (!list.length) return alert("ملف الأخطاء فارغ.");
+      startChallenge(list);
+    }
+
+    function exportSelectedPDF() {
+      const checks = [...document.querySelectorAll(".m-check:checked")].map(c => c.dataset.id);
+      const list = loadMistakes().filter(m => checks.includes(m.id));
+      if (!list.length) return alert("حدد سؤالاً واحداً على الأقل للتصدير.");
+      // Clean Q + Model Answer ONLY (no Arabic translation or hints)
+      document.getElementById("print-area").innerHTML = list.map(m => `
+        <div class="p-item">
+          <div class="p-q">${m.q}</div>
+          <div class="p-a">${m.a}</div>
+        </div>
+      `).join("");
+      window.print();
+    }
+
+    renderLecGrid();
+    updateMistakesBadge();
+  </script>
+</body>
+</html>
